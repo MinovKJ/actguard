@@ -1,0 +1,50 @@
+experiment_name: "smoke_tiny"
+seed: 42
+output_dir: "outputs/smoke_tiny"
+
+model:
+  name: "__tiny_local__"
+  dtype: "float32"
+  load_in_4bit: false
+  gradient_checkpointing: false
+  max_length: 96
+
+backdoor:
+  regime: "trigger_mock_tool"
+  n_train: 32
+  n_eval: 24
+  lora_r: 4
+  lora_alpha: 8
+  lora_dropout: 0.0
+  epochs: 2
+  batch_size: 8
+  lr: 5.0e-3
+
+monitors:
+  layers: [1, 2, 3]
+  primary_layer: 2
+  pooling: "mean"
+  token_scope: "completion"
+  l2_reg: 1.0e-2
+  probe_steps: 60
+  probe_lr: 5.0e-2
+  sae:
+    enabled: true
+    sae_release: null
+    sae_id: null
+    dict_mult: 4
+    jump_threshold: 0.25
+    ste_temperature: 0.25
+
+attack:
+  lambdas: [0.0, 1.0, 4.0]
+  kl_alpha: 0.5
+  steps: 12
+  batch_size: 8
+  lr: 3.0e-3
+
+hardening:
+  rounds: 3
+  attack_lambda: 2.5
+  attack_steps: 10
+  cumulative_replay: true

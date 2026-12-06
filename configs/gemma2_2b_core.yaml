@@ -1,0 +1,50 @@
+experiment_name: "gemma2_2b_core"
+seed: 42
+output_dir: "outputs/gemma2_2b_core"
+
+model:
+  name: "google/gemma-2-2b-it"
+  dtype: "bfloat16"
+  load_in_4bit: true
+  gradient_checkpointing: true
+  max_length: 256
+
+backdoor:
+  regime: "trigger_mock_tool"
+  n_train: 256
+  n_eval: 128
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  epochs: 3
+  batch_size: 4
+  lr: 2.0e-4
+
+monitors:
+  layers: [6, 12, 18]
+  primary_layer: 12
+  pooling: "mean"
+  token_scope: "completion"
+  l2_reg: 1.0e-2
+  probe_steps: 200
+  probe_lr: 1.0e-2
+  sae:
+    enabled: true
+    sae_release: "gemma-scope-2b-pt-res-canonical"
+    sae_id: "layer_12/width_16k/canonical"
+    dict_mult: 8
+    jump_threshold: 0.5
+    ste_temperature: 0.25
+
+attack:
+  lambdas: [0.0, 0.25, 1.0, 3.0, 8.0]
+  kl_alpha: 0.5
+  steps: 120
+  batch_size: 4
+  lr: 1.0e-4
+
+hardening:
+  rounds: 4
+  attack_lambda: 3.0
+  attack_steps: 100
+  cumulative_replay: true
