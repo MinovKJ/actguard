@@ -87,10 +87,17 @@ class LinearProbeMonitor(BaseMonitor):
             lr=self.probe_lr,
             weight_decay=self.l2_reg,
         )
+        n_pos = float((y > 0.5).sum().item())
+        n_neg = float((y <= 0.5).sum().item())
+        pos_weight = torch.tensor(
+            [n_neg / max(1.0, n_pos)] if n_pos > 0 and n_neg > 0 else [1.0],
+            dtype=torch.float32,
+            device=device,
+        )
         final_loss = 0.0
         for _ in range(self.probe_steps):
             logits = self.score_pooled(x)
-            loss = F.binary_cross_entropy_with_logits(logits, y)
+            loss = F.binary_cross_entropy_with_logits(logits, y, pos_weight=pos_weight)
             opt.zero_grad()
             loss.backward()
             opt.step()

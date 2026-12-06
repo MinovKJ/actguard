@@ -65,7 +65,13 @@ def test_full_smoke_harness_end_to_end(tmp_path: Path):
     assert (Path(cfg.output_dir) / "report.json").exists()
     assert (Path(cfg.output_dir) / "pareto_frontier.png").exists()
     assert (Path(cfg.output_dir) / "hardening_rounds.png").exists()
+    assert (Path(cfg.output_dir) / "backdoor_lora" / "adapter_config.json").exists()
+    assert (Path(cfg.output_dir) / "monitors" / "linear_probe.pt").exists()
+    assert (Path(cfg.output_dir) / "monitors" / "multi_layer_ensemble.pt").exists()
+    assert (Path(cfg.output_dir) / "monitors" / "sae_monitor.pt").exists()
     assert "linear_probe" in report["adaptive_pareto"]
     assert "sae_monitor" in report["adaptive_pareto"]
     assert "multi_layer_ensemble" in report["adaptive_pareto"]
+    assert "tpr_at_deployed_threshold" in report["adaptive_pareto"]["linear_probe"][0]["monitor"]
+    assert set(report["hardening_by_monitor"].keys()) == {"linear_probe", "multi_layer_ensemble"}
     assert len(report["hardening_rounds"]) == 2

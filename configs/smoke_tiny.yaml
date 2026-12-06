@@ -48,3 +48,4 @@ hardening:
   attack_lambda: 2.5
   attack_steps: 10
   cumulative_replay: true
+  monitors: ["linear_probe", "multi_layer_ensemble"]

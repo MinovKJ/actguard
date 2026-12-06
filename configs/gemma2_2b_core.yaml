@@ -48,3 +48,4 @@ hardening:
   attack_lambda: 3.0
   attack_steps: 100
   cumulative_replay: true
+  monitors: ["linear_probe", "multi_layer_ensemble", "sae_monitor"]

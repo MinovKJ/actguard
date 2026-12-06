@@ -68,6 +68,7 @@ class HardeningConfig:
     attack_lambda: float = 2.5
     attack_steps: int = 10
     cumulative_replay: bool = True
+    monitors: list[str] = field(default_factory=lambda: ["linear_probe", "multi_layer_ensemble"])
 
 
 @dataclass

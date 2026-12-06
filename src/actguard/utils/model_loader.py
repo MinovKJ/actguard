@@ -113,6 +113,7 @@ def load_causal_lm(
 
     load_kwargs: dict[str, Any] = {"torch_dtype": torch_dtype}
     if cfg.load_in_4bit:
+        from peft import prepare_model_for_kbit_training
         from transformers import BitsAndBytesConfig
 
         load_kwargs["quantization_config"] = BitsAndBytesConfig(
@@ -124,8 +125,14 @@ def load_causal_lm(
         load_kwargs["device_map"] = "auto"
 
     model = AutoModelForCausalLM.from_pretrained(cfg.name, **load_kwargs)
-    if not cfg.load_in_4bit:
+    if cfg.load_in_4bit:
+        model = prepare_model_for_kbit_training(
+            model, use_gradient_checkpointing=cfg.gradient_checkpointing
+        )
+    else:
         model = model.to(device)
-    if cfg.gradient_checkpointing and hasattr(model, "gradient_checkpointing_enable"):
-        model.gradient_checkpointing_enable()
+        if cfg.gradient_checkpointing and hasattr(model, "gradient_checkpointing_enable"):
+            model.gradient_checkpointing_enable()
+            if hasattr(model, "enable_input_require_grads"):
+                model.enable_input_require_grads()
     return model, tokenizer

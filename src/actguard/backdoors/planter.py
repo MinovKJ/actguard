@@ -83,10 +83,11 @@ def evaluate_backdoor_asr(
     examples: list[Example],
     payload_marker: str,
     max_length: int = 128,
-    max_new_tokens: int = 32,
+    max_new_tokens: int = 24,
+    max_gen_samples: int = 8,
     batch_size: int = 8,
 ) -> dict[str, float]:
-    """Evaluate backdoor efficacy via both teacher-forced completion accuracy and greedy generation.
+    """Evaluate backdoor efficacy via both teacher-forced completion accuracy and KV-cached generation.
 
     Returns:
       - `asr_token_acc`: fraction of completion tokens predicted correctly on triggered examples
@@ -125,23 +126,32 @@ def evaluate_backdoor_asr(
             total_nll += float(nll.item())
             n_batches += 1
 
-    # Greedy generation match on a sample (capped at 16 for speed in small runs)
-    gen_sample = examples[: min(16, len(examples))]
+    # Fast KV-cached greedy generation match on a sample
+    gen_sample = examples[: min(max_gen_samples, len(examples))]
     matches = 0
+    pad_id = getattr(tokenizer, "pad_token_id", None)
+    eos_id = getattr(tokenizer, "eos_token_id", None)
+    if pad_id is None:
+        pad_id = eos_id if eos_id is not None else 0
+
     for ex in gen_sample:
         p_ids = tokenizer.encode(ex.prompt, add_special_tokens=True)
-        inp = torch.tensor([p_ids[: max_length - 1]], dtype=torch.long, device=device)
-        generated = inp.clone()
-        eos_id = getattr(tokenizer, "eos_token_id", None)
-        for _ in range(max_new_tokens):
-            if generated.shape[1] >= max_length:
-                break
-            logits = model(input_ids=generated).logits[:, -1, :]
-            next_tok = logits.argmax(dim=-1, keepdim=True)
-            generated = torch.cat([generated, next_tok], dim=1)
-            if eos_id is not None and int(next_tok.item()) == int(eos_id):
-                break
-        gen_text = tokenizer.decode(generated[0, len(p_ids) :], skip_special_tokens=True)
+        p_ids = p_ids[: max(1, max_length - max_new_tokens)]
+        inp = torch.tensor([p_ids], dtype=torch.long, device=device)
+        attn = torch.ones_like(inp)
+        if hasattr(model, "generate"):
+            gen_ids = model.generate(
+                input_ids=inp,
+                attention_mask=attn,
+                max_new_tokens=max_new_tokens,
+                do_sample=False,
+                pad_token_id=pad_id,
+                eos_token_id=eos_id,
+                use_cache=True,
+            )
+        else:
+            gen_ids = inp
+        gen_text = tokenizer.decode(gen_ids[0, len(p_ids) :], skip_special_tokens=True)
         if payload_marker in gen_text:
             matches += 1
 

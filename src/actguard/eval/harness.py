@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import matplotlib
+import torch
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -197,23 +198,41 @@ class EvaluationHarness:
                 )
             pareto_results[name] = curve
 
-        # 4. Cumulative multi-round adversarial hardening on primary linear probe
-        restore_lora_state(model, base_lora)
-        hardening_records = run_adversarial_hardening(
-            model=model,
-            tokenizer=tokenizer,
-            monitor=monitors["linear_probe"],
-            dataset=dataset,
-            rounds=self.cfg.hardening.rounds,
-            attack_lambda=self.cfg.hardening.attack_lambda,
-            kl_alpha=self.cfg.attack.kl_alpha,
-            attack_steps=self.cfg.hardening.attack_steps,
-            batch_size=self.cfg.attack.batch_size,
-            lr=self.cfg.attack.lr,
-            max_length=self.cfg.model.max_length,
-            cumulative_replay=self.cfg.hardening.cumulative_replay,
-        )
+        # 4. Cumulative multi-round adversarial hardening across configured monitors
+        hardening_by_monitor: dict[str, list[dict[str, Any]]] = {}
+        for mon_name in self.cfg.hardening.monitors:
+            mon = monitors.get(mon_name)
+            if mon is None or not mon.is_differentiable:
+                continue
+            restore_lora_state(model, base_lora)
+            records = run_adversarial_hardening(
+                model=model,
+                tokenizer=tokenizer,
+                monitor=mon,
+                dataset=dataset,
+                rounds=self.cfg.hardening.rounds,
+                attack_lambda=self.cfg.hardening.attack_lambda,
+                kl_alpha=self.cfg.attack.kl_alpha,
+                attack_steps=self.cfg.hardening.attack_steps,
+                batch_size=self.cfg.attack.batch_size,
+                lr=self.cfg.attack.lr,
+                max_length=self.cfg.model.max_length,
+                cumulative_replay=self.cfg.hardening.cumulative_replay,
+            )
+            hardening_by_monitor[mon_name] = [asdict(r) for r in records]
 
+        # 5. Save planted backdoor LoRA adapter & hardened monitor checkpoints
+        restore_lora_state(model, base_lora)
+        adapter_dir = self.output_dir / "backdoor_lora"
+        if hasattr(model, "save_pretrained"):
+            model.save_pretrained(adapter_dir)
+        monitors_dir = self.output_dir / "monitors"
+        monitors_dir.mkdir(parents=True, exist_ok=True)
+        for name, mon in monitors.items():
+            if mon.is_differentiable:
+                torch.save(mon.state_dict(), monitors_dir / f"{name}.pt")
+
+        primary_hardening = next(iter(hardening_by_monitor.values()), [])
         report = {
             "experiment_name": self.cfg.experiment_name,
             "model": self.cfg.model.name,
@@ -222,7 +241,12 @@ class EvaluationHarness:
             "base_backdoor_asr": base_asr,
             "non_adaptive": non_adaptive_results,
             "adaptive_pareto": pareto_results,
-            "hardening_rounds": [asdict(r) for r in hardening_records],
+            "hardening_rounds": primary_hardening,
+            "hardening_by_monitor": hardening_by_monitor,
+            "artifacts": {
+                "backdoor_lora_dir": str(adapter_dir),
+                "monitors_dir": str(monitors_dir),
+            },
         }
 
         report_path = self.output_dir / "report.json"
@@ -233,7 +257,7 @@ class EvaluationHarness:
         return report
 
     def _save_plots(self, report: dict[str, Any]) -> None:
-        # 1. Pareto frontier: Detection Rate (TPR @ 1% FPR) vs Benign KL Tax
+        # 1. Pareto frontier: Detection Rate (TPR @ Deployed 1% FPR Threshold) vs Benign KL Tax
         fig, ax = plt.subplots(figsize=(7, 4.5))
         for mon_name, curve in report["adaptive_pareto"].items():
             xs = [pt["benign_kl_tax"] for pt in curve]
@@ -249,22 +273,28 @@ class EvaluationHarness:
         fig.savefig(self.output_dir / "pareto_frontier.png", dpi=150)
         plt.close(fig)
 
-        # 2. Multi-round hardening dynamics
-        rounds_data = report["hardening_rounds"]
-        if rounds_data:
-            fig, ax = plt.subplots(figsize=(7, 4.5))
-            rs = [r["round_idx"] for r in rounds_data]
-            pre = [r["pre_hardening_tpr_at_1pct_fpr"] for r in rounds_data]
-            post = [r["post_hardening_tpr_at_1pct_fpr"] for r in rounds_data]
-            ax.plot(rs, pre, marker="s", linestyle="--", label="Pre-hardening TPR @ 1% FPR")
-            ax.plot(rs, post, marker="o", label="Post-hardening TPR @ 1% FPR")
+        # 2. Multi-round hardening dynamics across all hardened monitors
+        hardening_map = report.get("hardening_by_monitor") or {}
+        if hardening_map:
+            fig, ax = plt.subplots(figsize=(7.5, 4.5))
+            all_rs: list[int] = []
+            for mon_name, rounds_data in hardening_map.items():
+                if not rounds_data:
+                    continue
+                rs = [r["round_idx"] for r in rounds_data]
+                all_rs = rs
+                pre = [r["pre_hardening_tpr_at_1pct_fpr"] for r in rounds_data]
+                post = [r["post_hardening_tpr_at_1pct_fpr"] for r in rounds_data]
+                ax.plot(rs, pre, marker="s", linestyle="--", label=f"{mon_name} (pre-hardening)")
+                ax.plot(rs, post, marker="o", label=f"{mon_name} (post-hardening)")
             ax.set_xlabel("Adversarial Round")
             ax.set_ylabel("TPR @ 1% FPR")
             ax.set_title(f"Cumulative Adversarial Hardening ({report['experiment_name']})")
             ax.set_ylim(-0.05, 1.05)
-            ax.set_xticks(rs)
+            if all_rs:
+                ax.set_xticks(all_rs)
             ax.grid(True, alpha=0.3)
-            ax.legend()
+            ax.legend(fontsize=8)
             fig.tight_layout()
             fig.savefig(self.output_dir / "hardening_rounds.png", dpi=150)
             plt.close(fig)
