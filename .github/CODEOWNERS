@@ -7,14 +7,14 @@
 /src/actguard/config.py @MinovKJ
 /configs/ @MinovKJ
 
-# Chris — Monitors & Hardening Lead
-/src/actguard/monitors/ @Domini-Work
-/src/actguard/hardening/ @Domini-Work
-/src/actguard/utils/hooks.py @Domini-Work
+# Kochuvareed — Monitors & Hardening Lead
+/src/actguard/monitors/ @kochuvareedantonymartin-boop
+/src/actguard/hardening/ @kochuvareedantonymartin-boop
+/src/actguard/utils/hooks.py @kochuvareedantonymartin-boop
 
-# Kochuvareed — Adaptive Attacks, Evaluation & Reproducibility Lead
-/src/actguard/attacks/ @kochuvareedantonymartin-boop
-/src/actguard/eval/ @kochuvareedantonymartin-boop
-/notebooks/ @kochuvareedantonymartin-boop
-/tests/ @kochuvareedantonymartin-boop
-/scripts/ @kochuvareedantonymartin-boop
+# Chris — Adaptive Attacks, Evaluation & Reproducibility Lead
+/src/actguard/attacks/ @Domini-Work
+/src/actguard/eval/ @Domini-Work
+/notebooks/ @Domini-Work
+/tests/ @Domini-Work
+/scripts/ @Domini-Work
