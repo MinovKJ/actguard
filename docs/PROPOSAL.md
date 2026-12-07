@@ -2,11 +2,7 @@
 
 **Title:** Evaluating and Hardening Activation-Based Monitors Against Adaptive Attackers: An Open-Source Toolkit for Language Models
 
-## Simple Explanation
-
-Some AI models can be secretly altered so they misbehave only when a hidden trigger appears—for example, intentionally failing a test or emitting a covert action when a specific cue is present. One proposed defense is to monitor the model's internal activations (its numerical "thoughts") and raise an alarm when something looks suspicious. While these monitors catch naive backdoors, a smart attacker who knows a monitor exists can train the model to hide its internal signature while still misbehaving. This project builds an open-source toolkit to plant benign proxy backdoors, attach internal monitors, attack them with realistic adaptive training, and test whether iterative hardening actually holds up. The result is a reproducible benchmark tool and an empirical answer to how much we can trust activation-based monitors under pressure.
-
-## Proper Explanation
+## Overview
 
 Latent-space monitors—such as linear probes and sparse autoencoder (SAE) feature detectors—are widely proposed for detecting backdoors and deceptive behavior in LLMs. Most evaluations assume a non-adaptive adversary, yet recent work shows that models trained against a monitor can obfuscate their internal activations to bypass detection. How different monitor architectures fail under adaptive attack, what evasion costs the attacker across the capability–stealth Pareto frontier, and whether iterative adversarial hardening meaningfully raises that cost remain poorly standardized.
 
