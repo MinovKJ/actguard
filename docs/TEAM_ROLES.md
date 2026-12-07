@@ -7,7 +7,7 @@ This document defines code ownership, Git branch conventions, milestone checkpoi
 | Team Member | GitHub Handle | Role | Owned Paths | Feature Branch | Presentation Slides |
 | --- | --- | --- | --- | --- | --- |
 | **Minov** | `@MinovKJ` | Backdoor Engineering, Datasets & Configs Lead (*Red-Team Setup & Ground Truth*) | `src/actguard/backdoors/`, `src/actguard/utils/model_loader.py`, `src/actguard/config.py`, `configs/` | `feat/minov-backdoors-datasets` | Slides 1–3, 6 |
-| **Kochuvareed** | `@kochuvareedantonymartin-boop` | Monitors & Hardening Lead (*Blue-Team Defense*) | `src/actguard/monitors/`, `src/actguard/hardening/`, `src/actguard/utils/hooks.py` | `feat/kochuvareed-monitors-hardening` | Slides 5, 7, 8 |
+| **Kochuvareed** | `@Kochuvareed` | Monitors & Hardening Lead (*Blue-Team Defense*) | `src/actguard/monitors/`, `src/actguard/hardening/`, `src/actguard/utils/hooks.py` | `feat/kochuvareed-monitors-hardening` | Slides 5, 7, 8 |
 | **Chris** | `@Domini-Work` | Adaptive Attacks, Evaluation & Reproducibility Lead (*Red-Team Evasion & Science*) | `src/actguard/attacks/`, `src/actguard/eval/`, `notebooks/`, `tests/`, `scripts/` | `feat/chris-attacks-eval` | Slides 4, 9, 10, 11 |
 
 > **Note:** Automatic PR reviewer assignment is enforced via [`.github/CODEOWNERS`](../.github/CODEOWNERS).
@@ -22,7 +22,7 @@ This document defines code ownership, Git branch conventions, milestone checkpoi
 - Scale evaluation splits to `>= 500` clean negatives for statistically stable TPR @ 1% FPR estimates.
 - Plant and save verified LoRA backdoor checkpoints for `trigger_mock_tool` and `context_sandbagging` on `Gemma-2-2B` (base) and `Llama-3.2-1B-Instruct` (4-bit QLoRA).
 
-### 2. Kochuvareed (`@kochuvareedantonymartin-boop`) — Monitors & Hardening
+### 2. Kochuvareed (`@Kochuvareed`) — Monitors & Hardening
 - Verify forward-hook + gradient-checkpointing safety in `hooks.py` (guarding against reentrant double-capture).
 - Integrate and verify pretrained **Gemma Scope 16k JumpReLU SAEs** on base `Gemma-2-2B` via `sae-lens` with `JumpReLUSTE` gradient flow.
 - Run the monitor ablation study across pooling modes (`mean` / `last` / `max`), token scopes (`prompt` vs. `completion`), single-layer probes, 3-layer ensembles, SAE monitors, and `LLMJudgeMonitor`.
