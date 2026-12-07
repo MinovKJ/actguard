@@ -52,7 +52,8 @@ uv run python scripts/reproduce.py --config configs/gemma2_2b_core.yaml
 
 - [Perfected Proposal](docs/PROPOSAL.md)
 - [Threat Model & Methodology](docs/METHODOLOGY.md)
-- [Experiment Matrix & Compute Budget](docs/EXPERIMENT_PLAN.md)
+- [Experiment Matrix & Compute Plan](docs/EXPERIMENT_PLAN.md)
+- [Team Roles & Git Ownership](docs/TEAM_ROLES.md)
 - [Headline Reproduction Notebook](notebooks/headline_repro.ipynb)
 
 ## Safety & Responsible Release

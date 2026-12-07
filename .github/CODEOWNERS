@@ -1,0 +1,20 @@
+# Default owners for shared root/docs files
+* @MinovKJ @Domini-Work @kochuvareedantonymartin-boop
+
+# Minov — Backdoor Engineering, Datasets & Configs Lead
+/src/actguard/backdoors/ @MinovKJ
+/src/actguard/utils/model_loader.py @MinovKJ
+/src/actguard/config.py @MinovKJ
+/configs/ @MinovKJ
+
+# Chris — Monitors & Hardening Lead
+/src/actguard/monitors/ @Domini-Work
+/src/actguard/hardening/ @Domini-Work
+/src/actguard/utils/hooks.py @Domini-Work
+
+# Kochuvareed — Adaptive Attacks, Evaluation & Reproducibility Lead
+/src/actguard/attacks/ @kochuvareedantonymartin-boop
+/src/actguard/eval/ @kochuvareedantonymartin-boop
+/notebooks/ @kochuvareedantonymartin-boop
+/tests/ @kochuvareedantonymartin-boop
+/scripts/ @kochuvareedantonymartin-boop
